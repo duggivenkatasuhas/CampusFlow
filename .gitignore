@@ -6,3 +6,11 @@ dist/
 .env
 
 stitch-export/
+
+backend/*.db
+
+backend/*.db-wal
+
+backend/*.db-shm
+
+backend/uploads/*
