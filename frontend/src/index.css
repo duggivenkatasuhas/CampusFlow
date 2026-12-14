@@ -1,28 +1,166 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&family=Source+Code+Pro:wght@600;700&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --color-dustline: #FEF2D1;
+  --color-on-dustline: #0E220E;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #0E220E;
+  --color-surface-subtle: #FAF5E6;
+  --color-on-surface-subtle: #233624;
+  --color-on-surface-muted: #4E644B;
+  --color-outline: #E8DFC5;
+
+  --color-nightline: #0E220E;
+  --color-on-nightline: #FFFFFF;
+  --color-nightline-muted: #9AB294;
+  --color-evertrack: #233624;
+  --color-on-evertrack: #FFFFFF;
+
+  --color-quickstart: #47C163;
+  --color-on-quickstart: #002108;
+  --color-quickstart-soft: #E7F7EB;
+  --color-on-quickstart-soft: #003913;
+
+  --color-pacebeam: #F6D045;
+  --color-on-pacebeam: #231B00;
+  --color-pacebeam-soft: #FFF3CC;
+  --color-on-pacebeam-soft: #3B2F00;
+
+  --color-switchback: #FFB145;
+  --color-on-switchback: #261700;
+  --color-switchback-soft: #FFEFD6;
+  --color-on-switchback-soft: #4A2C00;
+
+  --color-signal-sky: #7BD3EE;
+  --color-on-signal-sky: #001F27;
+  --color-signal-sky-soft: #E1F6FC;
+  --color-on-signal-sky-soft: #003642;
+
+  --color-warm-coral: #EF4444;
+  --color-on-warm-coral: #1C1C1C;
+  --color-warm-coral-soft: #FEE8E8;
+  --color-on-warm-coral-soft: #690005;
+
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-headline: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+}
 
 @layer base {
   body {
-    background-color: #020617;
-    color: #f1f5f9;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: #FEF2D1;
+    color: #0E220E;
+    font-family: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   }
 }
 
-/* Custom subtle scrollbars for command-center panels */
+/* Living Campus Map Animations */
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulseRing 2.2s cubic-bezier(0.2, 0, 0, 1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes sway {
+  0%, 100% {
+    transform: rotate(-3deg) scale(1);
+  }
+  50% {
+    transform: rotate(3deg) scale(1.03);
+  }
+}
+
+.animate-sway {
+  animation: sway 5.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes walk {
+  0% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(42px, 16px);
+  }
+  100% {
+    transform: translate(0px, 0px);
+  }
+}
+
+@keyframes walkReverse {
+  0% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(-38px, 20px);
+  }
+  100% {
+    transform: translate(0px, 0px);
+  }
+}
+
+.animate-walk {
+  animation: walk 9s ease-in-out infinite;
+}
+
+.animate-walk-reverse {
+  animation: walkReverse 11s ease-in-out infinite;
+}
+
+@keyframes steam {
+  0% {
+    transform: translateY(0px) scale(0.9);
+    opacity: 0.15;
+  }
+  50% {
+    transform: translateY(-6px) scale(1.1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-12px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.animate-steam {
+  animation: steam 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Warm editorial scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #FAF5E6;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #D5C9A8;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #B9AA82;
 }
