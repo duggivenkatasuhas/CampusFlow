@@ -1,0 +1,16 @@
+﻿node_modules/
+dist/
+*.db
+*.db-wal
+*.db-shm
+.env
+
+stitch-export/
+
+backend/*.db
+
+backend/*.db-wal
+
+backend/*.db-shm
+
+backend/uploads/*
