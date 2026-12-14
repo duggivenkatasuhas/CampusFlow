@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Terminal, KeyRound, AlertTriangle, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Terminal, KeyRound, AlertTriangle, ArrowRight, ShieldCheck, ShieldAlert } from 'lucide-react';
 
 export default function OperatorConsole() {
   const [data, setData] = useState({ tokens: [], stats: {}, alerts: [], logs: [] });
@@ -48,7 +48,8 @@ export default function OperatorConsole() {
     });
     const json = await res.json();
     if (res.ok) {
-      setToast(`Verified PIN & closed ${json.verifiedToken.id} (${json.verifiedToken.title})`);
+      const baseMsg = `Verified PIN & closed ${json.verifiedToken.id} (${json.verifiedToken.title})`;
+      setToast(json.privacyNote ? `${baseMsg} · ${json.privacyNote}` : baseMsg);
       setPinInput('');
       loadDashboard();
     } else {
@@ -213,6 +214,47 @@ export default function OperatorConsole() {
             })}
           </tbody>
         </table>
+      </div>
+
+      {/* Live Privacy & Audit Feed */}
+      <div className="rounded-2xl border border-outline bg-surface p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-on-surface-muted">
+            <ShieldAlert className="h-3.5 w-3.5 text-quickstart" /> Live Privacy & Audit Feed
+          </div>
+          <span className="rounded-full bg-quickstart-soft px-2.5 py-0.5 text-[10px] font-bold text-on-quickstart-soft">
+            Zero-Retention Active
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          {(data.logs || []).slice(0, 8).map((log) => {
+            const isPurge = log.action === 'DOCUMENT_AUTO_PURGED' || log.action === 'DOCUMENT_PURGED';
+            return (
+              <div
+                key={log.id}
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs ${isPurge
+                  ? 'border-quickstart/40 bg-quickstart-soft text-on-quickstart-soft font-semibold'
+                  : 'border-outline bg-surface-subtle text-on-surface'
+                  }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] font-bold text-on-surface">
+                    {log.action}
+                  </span>
+                  <span>{log.details}</span>
+                </div>
+                <span className="font-mono text-[10px] opacity-75">
+                  {new Date(log.created_at).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                  })}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

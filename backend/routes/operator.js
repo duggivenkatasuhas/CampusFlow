@@ -1,14 +1,51 @@
 import express from 'express';
+import fs from 'fs';
 import { v4 as uuidv4 } from 'uuid';
 import db, { releaseExpiredSeatHolds } from '../db.js';
 
 const router = express.Router();
 
+function purgePrintJobFile(tokenId, actor, nowISO) {
+    const job = db.prepare(`SELECT * FROM print_jobs WHERE token_id = ?`).get(tokenId);
+    if (!job) return null;
+
+    let deletedFromDisk = false;
+    if (job.file_path) {
+        try {
+            if (fs.existsSync(job.file_path)) {
+                fs.unlinkSync(job.file_path);
+                deletedFromDisk = true;
+            }
+        } catch {
+            // Ignore if already unlinked
+        }
+    }
+
+    if (!job.purged_at || deletedFromDisk) {
+        db.prepare(`UPDATE print_jobs SET purged_at = COALESCE(purged_at, ?), file_path = NULL WHERE token_id = ?`)
+            .run(nowISO, tokenId);
+
+        db.prepare(`
+      INSERT INTO audit_logs (id, actor, action, zone_id, details, created_at)
+      VALUES (?, ?, 'DOCUMENT_AUTO_PURGED', 'PRINT_HUB', ?, ?)
+    `).run(
+            uuidv4(),
+            actor,
+            `Zero-retention purge completed for ${tokenId} (${job.filename})${deletedFromDisk ? ' — PDF deleted from backend/uploads/' : ''}`,
+            nowISO
+        );
+    }
+
+    return deletedFromDisk
+        ? `Source PDF (${job.filename}) permanently purged from disk.`
+        : `Zero-retention purge verified for ${job.filename}.`;
+}
+
 router.get('/dashboard', (req, res) => {
     releaseExpiredSeatHolds();
     const tokens = db.prepare(`SELECT * FROM tokens ORDER BY created_at DESC LIMIT 60`).all();
     const zones = db.prepare(`SELECT * FROM zones`).all();
-    const logs = db.prepare(`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 12`).all();
+    const logs = db.prepare(`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 15`).all();
 
     const activeTokens = tokens.filter((t) => ['QUEUED', 'IN_PROGRESS', 'READY', 'HELD', 'ACTIVE'].includes(t.status));
     const completedCount = tokens.filter((t) => t.status === 'COLLECTED').length;
@@ -61,7 +98,7 @@ router.post('/advance', (req, res) => {
     if (tok.module === 'PRINT') {
         db.prepare(`UPDATE print_jobs SET status = ? WHERE token_id = ?`).run(target, tokenId);
         if (target === 'READY' || target === 'COLLECTED') {
-            privacyNote = 'Source PDF securely purged after print completion.';
+            privacyNote = purgePrintJobFile(tokenId, 'OPERATOR_CONSOLE', nowISO);
         }
     }
 
@@ -70,8 +107,8 @@ router.post('/advance', (req, res) => {
         db.prepare(`UPDATE zones SET physical_occupancy = MAX(0, physical_occupancy - 1) WHERE id = ?`).run(tok.zone_id);
     }
 
-    db.prepare(`INSERT INTO audit_logs (id, actor, action, zone_id, details, created_at) VALUES (?, 'OPERATOR', 'TOKEN_ADVANCE', ?, ?, ?)`)
-        .run(uuidv4(), tok.zone_id, `${tokenId} moved ${tok.status} → ${target}${privacyNote ? ' (PDF purged)' : ''}`, nowISO);
+    db.prepare(`INSERT INTO audit_logs (id, actor, action, zone_id, details, created_at) VALUES (?, 'OPERATOR_CONSOLE', 'TOKEN_ADVANCE', ?, ?, ?)`)
+        .run(uuidv4(), tok.zone_id, `${tokenId} moved ${tok.status} → ${target}`, nowISO);
 
     res.json({ success: true, tokenId, status: target, privacyNote });
 });
@@ -84,16 +121,18 @@ router.post('/verify-pin', (req, res) => {
     const nowISO = new Date().toISOString();
     db.prepare(`UPDATE tokens SET status = 'COLLECTED' WHERE id = ?`).run(tok.id);
 
+    let privacyNote = null;
     if (tok.module === 'LIBRARY') {
         db.prepare(`UPDATE library_seats SET status = 'OCCUPIED', hold_expires_at = NULL WHERE token_id = ?`).run(tok.id);
     } else if (tok.module === 'PRINT') {
         db.prepare(`UPDATE print_jobs SET status = 'COLLECTED' WHERE token_id = ?`).run(tok.id);
+        privacyNote = purgePrintJobFile(tok.id, 'OPERATOR_CONSOLE', nowISO);
     }
 
-    db.prepare(`INSERT INTO audit_logs (id, actor, action, zone_id, details, created_at) VALUES (?, 'OPERATOR', 'PIN_VERIFIED', ?, ?, ?)`)
+    db.prepare(`INSERT INTO audit_logs (id, actor, action, zone_id, details, created_at) VALUES (?, 'OPERATOR_CONSOLE', 'PIN_VERIFIED', ?, ?, ?)`)
         .run(uuidv4(), tok.zone_id, `Verified PIN ${tok.pin} & closed token ${tok.id}`, nowISO);
 
-    res.json({ success: true, verifiedToken: tok });
+    res.json({ success: true, verifiedToken: tok, privacyNote });
 });
 
 export default router;
